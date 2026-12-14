@@ -1,5 +1,7 @@
 # Build plan: 2 days
 
+> **Status (14 Dec):** Day 1 and Day 2 AM code is implemented and tested (`npm test`: 67 passing). Remaining before submission: create the bot and `.env`, live-test in a real group, deploy, record the walkthrough, send the questions below to Manoj.
+
 Deadline: deliver by end of Day 2. Rule from the brief: **scope down, not up**. Every block ends with something that works end-to-end and gets committed.
 
 ## The core idea (decide once, then build)

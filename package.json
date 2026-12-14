@@ -13,10 +13,14 @@
     "build": "tsc",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
-    "llm:ping": "tsx src/scripts/llm-ping.ts"
+    "llm:ping": "tsx src/scripts/llm-ping.ts",
+    "inspect": "tsx src/scripts/inspect.ts",
+    "demo:seed": "tsx src/scripts/seed.ts",
+    "agent:try": "tsx src/scripts/agent-try.ts"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.20.0",
+    "@grammyjs/auto-retry": "^2.0.2",
     "grammy": "^1.48.0",
     "zod": "^4.6.7"
   },
