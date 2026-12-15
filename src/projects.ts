@@ -88,7 +88,7 @@ export type MemberMatch =
   | { kind: "unknown" };
 
 /**
- * Resolve "Asha", "@asha_k", "asha k" to a member. An @username we haven't seen
+ * Resolve "Gaurav", "@gaurav_k", "gaurav verma" to a member. An @username we haven't seen
  * is accepted as pending (the Bot API can't look people up), a bare unknown
  * name is not: the agent should ask rather than guess.
  */

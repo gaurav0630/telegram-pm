@@ -23,13 +23,13 @@ Useful while developing:
 | Command | What it does |
 |---|---|
 | `npm test` / `npm run typecheck` | 67 tests (policy, repo, scheduler end-to-end with a fake Telegram, agent loop with a mocked model) |
-| `npm run agent:try -- "Asha will do login by Fri" "asha: login is done"` | Run the agent against an in-memory project, no Telegram. Good for prompt work. |
+| `npm run agent:try -- "Gaurav will do login by Fri" "gaurav: login is done"` | Run the agent against an in-memory project, no Telegram. Good for prompt work. |
 | `npm run inspect [-- <chatId>]` | Dump projects, tasks, check-in rounds and the event log |
 | `npm run demo:seed -- <chatId>` | Fill a real group with tasks in interesting states (stale, overdue, blocked, due soon, unknown owner) |
 
 ### A 5-minute demo
 
-1. In the group: `@yourbot Asha will build the login page by Friday, high priority`. The bot creates #1, assigns it, and confirms in one line with "Reply undo to revert".
+1. In the group: `@yourbot Gaurav will build the login page by Friday, high priority`. The bot creates #1, assigns it, and confirms in one line with "Reply undo to revert".
 2. `@yourbot actually make it Thursday` → due date changes. `undo` → reverted.
 3. `npm run demo:seed -- <chatId>`, then as an admin `/debug_tick`. Each owner gets **one** DM bundling all their tasks that need attention.
 4. Reply to the DM in your own words, e.g. `login is done, the other one is still waiting on keys`. Login is high priority, so the bot asks for a link first; send one and it's closed.
@@ -69,7 +69,7 @@ The bot never pings at night (20:00–09:00) or on weekends, so run the demo on 
 **Being wrong, ignored or lied to.**
 - *Wrong:* every change is confirmed in one line that states exactly what changed, with `undo` one word away. Undo refuses rather than clobbering when someone else changed the task since. Ambiguous names make the bot ask instead of guessing.
 - *Ignored:* the ladder above, then it gives up and makes the silence visible.
-- *Lied to:* only the owner or the lead can close a task. When someone says "Asha finished it", that's recorded as a note and Asha is asked. High-priority work isn't closed on a bare "done"; the bot asks for a link or a sentence of proof. All claims are attributed in the log.
+- *Lied to:* only the owner or the lead can close a task. When someone says "Gaurav finished it", that's recorded as a note and Gaurav is asked. High-priority work isn't closed on a bare "done"; the bot asks for a link or a sentence of proof. All claims are attributed in the log.
 
 **Where the LLM runs (cost, latency, creepiness).** It runs on mentions, replies to the bot, DMs, and messages that reference a task id (`#12`) or come from someone who was just asked in public. Overheard messages that turn out not to be about tasks get no reply. Everything else is only logged as context. Check-in and status texts are templates, because they need to be short and consistent and a model adds nothing there.
 

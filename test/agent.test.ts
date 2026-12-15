@@ -24,14 +24,14 @@ const { buildContext, runAgent } = await import("../src/agent/agent.js");
 const { getMember, getProject } = await import("../src/projects.js");
 const { getTask } = await import("../src/tasks/repo.js");
 const { createRound } = await import("../src/scheduler/checkins.js");
-const { ASHA, CHAT, iso, MON_1030, setup } = await import("./fixtures.js");
+const { GAURAV, CHAT, iso, MON_1030, setup } = await import("./fixtures.js");
 
 function input(db: ReturnType<typeof setup>, text: string) {
   return {
     db,
     project: getProject(db, CHAT)!,
-    actor: { userId: ASHA, isLead: false },
-    speaker: getMember(db, CHAT, ASHA)!,
+    actor: { userId: GAURAV, isLead: false },
+    speaker: getMember(db, CHAT, GAURAV)!,
     text,
     channel: "group" as const,
     now: MON_1030,
@@ -56,7 +56,7 @@ describe("agent loop", () => {
 
     const res = await runAgent(input(db, "I'll build the login page by Friday"));
     expect(res).toEqual({ reply: "Created #1 Build login for you, due Fri.", mutated: true, steps: 2, toolCalls: 1 });
-    expect(getTask(db, CHAT, 1)).toMatchObject({ assignee_id: ASHA, title: "Build login" });
+    expect(getTask(db, CHAT, 1)).toMatchObject({ assignee_id: GAURAV, title: "Build login" });
 
     const second = create.mock.calls[1]![0];
     expect(second.messages).toHaveLength(3);
@@ -99,13 +99,13 @@ describe("agent context", () => {
   it("includes local time, members, open tasks and the speaker's open check-in", async () => {
     const db = setup();
     create
-      .mockResolvedValueOnce({ stop_reason: "tool_use", content: [{ type: "tool_use", id: "a", name: "create_task", input: { title: "Login", assignee: "asha" } }] })
+      .mockResolvedValueOnce({ stop_reason: "tool_use", content: [{ type: "tool_use", id: "a", name: "create_task", input: { title: "Login", assignee: "gaurav" } }] })
       .mockResolvedValueOnce({ stop_reason: "end_turn", content: [{ type: "text", text: "ok" }] });
     await runAgent(input(db, "x"));
-    createRound(db, CHAT, ASHA, "dm", [{ taskId: 1, reason: "stale" }], iso(MON_1030));
+    createRound(db, CHAT, GAURAV, "dm", [{ taskId: 1, reason: "stale" }], iso(MON_1030));
     const text = buildContext(input(db, "y"));
     expect(text).toContain("Now: Mon 14 Dec, 10:30 (Asia/Kolkata). Today's date: 2026-12-14.");
-    expect(text).toContain("Asha K (@asha) (user 2)");
+    expect(text).toContain("Gaurav Verma (@gaurav) (user 2)");
     expect(text).toContain('#1 "Login" [todo]');
     expect(text).toContain("open check-in");
   });

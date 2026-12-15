@@ -9,7 +9,7 @@ Deadline: deliver by end of Day 2. Rule from the brief: **scope down, not up**. 
 **Code decides *when* and *who*. Claude decides *what* and *understands replies*.**
 
 - A deterministic policy (plain TypeScript, unit-tested) picks which tasks need an update, from whom, through which channel, and whether the person's ping budget allows it. This is what keeps the bot from spamming, and it is testable without an LLM.
-- Claude (via tool calls) turns free text into task changes ("Asha will do login by Fri" → create task, assign, set due date), writes the check-in and digest messages, and reads replies ("almost done, waiting on API keys" → status=blocked, reason).
+- Claude (via tool calls) turns free text into task changes ("Gaurav will do login by Fri" → create task, assign, set due date), writes the check-in and digest messages, and reads replies ("almost done, waiting on API keys" → status=blocked, reason).
 - Every change is written to `task_events` with the message that caused it, so the agent can explain itself and undo mistakes.
 
 ## Definitions (the product choices)
@@ -28,7 +28,7 @@ Deadline: deliver by end of Day 2. Rule from the brief: **scope down, not up**. 
   - Escalation ladder for no reply: DM → (after 4 working hours) DM nudge → (after 1 working day) a gentle group mention → flag in the lead's digest. It stops there; it never nags forever.
 - **Status cadence**: one daily digest in the group at a fixed local time (default 10:00): done since yesterday, in progress, blocked, overdue, who hasn't replied. It is skipped if nothing changed. `/status` gives it on demand.
 - **Recovering from being wrong, ignored or lied to**:
-  - Wrong: when the agent changes something from an ambiguous message, it confirms in one line ("Got it: login page → Asha, due Fri. Reply 'undo' to revert."). `undo` reverts the last event.
+  - Wrong: when the agent changes something from an ambiguous message, it confirms in one line ("Got it: login page → Gaurav, due Fri. Reply 'undo' to revert."). `undo` reverts the last event.
   - Ignored: the escalation ladder above, then it gives up and surfaces the silence in the digest.
   - Lied to / contradicted: claims are recorded with who said them. If a task marked done gets reopened, or two people disagree, the agent asks the assignee in the group instead of picking a side. "Done" on a high-priority task asks for a link or proof.
 
@@ -55,7 +55,7 @@ Web dashboard (forbidden), multi-project per group, subtasks/dependencies, calen
 5. Slash commands as a deterministic fallback when the LLM is down: `/tasks`, `/status`, `/done <id>`, `/help`.
 6. Bot replies: short confirmation + "reply 'undo' to revert".
 
-**Done when:** in the group, "@bot Asha will build the login page by Friday, high priority" creates an assigned task, `/tasks` shows it, and "@bot login is done" closes it.
+**Done when:** in the group, "@bot Gaurav will build the login page by Friday, high priority" creates an assigned task, `/tasks` shows it, and "@bot login is done" closes it.
 
 ## Day 1 PM: pulling updates (≈4 h)
 

@@ -2,7 +2,7 @@
 import { describe, expect, it } from "vitest";
 import type { CheckinItem, CheckinRound } from "../src/domain.js";
 import { DEFAULT_POLICY, digestDue, planTick, taskReason, type PolicyInput } from "../src/scheduler/policy.js";
-import { ASHA, CHAT, hoursAfter, iso, LEAD, member, MON_1030, project, RAVI, task } from "./fixtures.js";
+import { GAURAV, CHAT, hoursAfter, iso, LEAD, member, MON_1030, project, RAVI, task } from "./fixtures.js";
 
 function input(overrides: Partial<PolicyInput> = {}): PolicyInput {
   return {
@@ -21,7 +21,7 @@ function round(overrides: Partial<CheckinRound> = {}, items: Partial<CheckinItem
   const r: CheckinRound = {
     id: 1,
     chat_id: CHAT,
-    user_id: ASHA,
+    user_id: GAURAV,
     channel: "dm",
     attempt: 1,
     status: "open",
@@ -75,7 +75,7 @@ describe("planTick: new check-ins", () => {
     const plan = planTick(input({ tasks: [a, b, c] }));
     expect(plan.newRounds).toEqual([
       {
-        userId: ASHA,
+        userId: GAURAV,
         channel: "dm",
         items: [
           { taskId: b.id, reason: "overdue" },
@@ -117,7 +117,7 @@ describe("planTick: new check-ins", () => {
   });
 
   it("enforces the daily ping budget", () => {
-    const plan = planTick(input({ tasks: [stale()], pingsToday: new Map([[ASHA, DEFAULT_POLICY.maxPingsPerDay]]) }));
+    const plan = planTick(input({ tasks: [stale()], pingsToday: new Map([[GAURAV, DEFAULT_POLICY.maxPingsPerDay]]) }));
     expect(plan.newRounds).toEqual([]);
     expect(plan.skipped[0]?.why).toBe("daily ping budget used");
   });
@@ -143,35 +143,35 @@ describe("planTick: escalation ladder", () => {
   it("DM nudge after 4h without reply", () => {
     expect(planTick(input({ openRounds: [round({ asked_at: iso(MON_1030, -3) })] })).escalations).toEqual([]);
     expect(planTick(input({ openRounds: [round({ asked_at: iso(MON_1030, -4) })] })).escalations).toEqual([
-      { roundId: 1, userId: ASHA, action: "nudge_dm" },
+      { roundId: 1, userId: GAURAV, action: "nudge_dm" },
     ]);
   });
 
   it("no nudge if the daily budget is spent", () => {
-    const plan = planTick(input({ openRounds: [round()], pingsToday: new Map([[ASHA, 2]]) }));
+    const plan = planTick(input({ openRounds: [round()], pingsToday: new Map([[GAURAV, 2]]) }));
     expect(plan.escalations).toEqual([]);
   });
 
   it("gentle group mention ~a day after the nudge", () => {
     const plan = planTick(input({ openRounds: [round({ attempt: 2, asked_at: iso(MON_1030, -20) })] }));
-    expect(plan.escalations).toEqual([{ roundId: 1, userId: ASHA, action: "group_mention" }]);
+    expect(plan.escalations).toEqual([{ roundId: 1, userId: GAURAV, action: "group_mention" }]);
   });
 
   it("the group mention also counts against the daily budget", () => {
-    const plan = planTick(input({ openRounds: [round({ attempt: 2, asked_at: iso(MON_1030, -20) })], pingsToday: new Map([[ASHA, 2]]) }));
+    const plan = planTick(input({ openRounds: [round({ attempt: 2, asked_at: iso(MON_1030, -20) })], pingsToday: new Map([[GAURAV, 2]]) }));
     expect(plan.escalations).toEqual([]);
   });
 
   it("gives up after the group mention goes unanswered (surfaced in the digest)", () => {
     const plan = planTick(input({ openRounds: [round({ attempt: 3, asked_at: iso(MON_1030, -24) })] }));
-    expect(plan.escalations).toEqual([{ roundId: 1, userId: ASHA, action: "expire" }]);
+    expect(plan.escalations).toEqual([{ roundId: 1, userId: GAURAV, action: "expire" }]);
   });
 
   it("asked in the group already: skip the DM nudge, mention once more later", () => {
     const early = planTick(input({ openRounds: [round({ channel: "group", asked_at: iso(MON_1030, -5) })] }));
     expect(early.escalations).toEqual([]);
     const later = planTick(input({ openRounds: [round({ channel: "group", asked_at: iso(MON_1030, -20) })] }));
-    expect(later.escalations).toEqual([{ roundId: 1, userId: ASHA, action: "group_mention" }]);
+    expect(later.escalations).toEqual([{ roundId: 1, userId: GAURAV, action: "group_mention" }]);
   });
 
   it("the ladder pauses outside working hours", () => {

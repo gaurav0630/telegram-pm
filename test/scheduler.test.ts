@@ -5,7 +5,7 @@ import { gatherDigest, renderDigest } from "../src/scheduler/digest.js";
 import { runTick, type SchedulerDeps } from "../src/scheduler/scheduler.js";
 import { createTask, updateTask } from "../src/tasks/repo.js";
 import { CannotDmError, type Messenger } from "../src/telegram/messenger.js";
-import { ASHA, asha, CHAT, hoursAfter, iso, lead, MON_1030, RAVI, setup } from "./fixtures.js";
+import { GAURAV, gaurav, CHAT, hoursAfter, iso, lead, MON_1030, RAVI, setup } from "./fixtures.js";
 
 class FakeTelegram implements Messenger {
   sent: { chatId: number; html: string }[] = [];
@@ -31,8 +31,8 @@ function deps(db: ReturnType<typeof setup>, tg: FakeTelegram): SchedulerDeps {
 function staleWorld() {
   const db = setup();
   const before = iso(MON_1030, -30);
-  const a = createTask(db, { chatId: CHAT, title: "Login page", assigneeId: ASHA, status: "in_progress" }, lead, before);
-  const b = createTask(db, { chatId: CHAT, title: "API docs", assigneeId: ASHA, status: "in_progress" }, lead, before);
+  const a = createTask(db, { chatId: CHAT, title: "Login page", assigneeId: GAURAV, status: "in_progress" }, lead, before);
+  const b = createTask(db, { chatId: CHAT, title: "API docs", assigneeId: GAURAV, status: "in_progress" }, lead, before);
   db.prepare("INSERT INTO sent_digests (chat_id, kind, period, sent_at) VALUES (?, 'daily', '2026-12-14', ?)").run(CHAT, before);
   return { db, a, b };
 }
@@ -55,8 +55,8 @@ describe("scheduler tick", () => {
     const { db, a, b } = staleWorld();
     const tg = new FakeTelegram();
     await runTick(deps(db, tg), MON_1030);
-    updateTask(db, CHAT, a.id, { status: "done" }, asha, iso(MON_1030, 1));
-    updateTask(db, CHAT, b.id, { note: "halfway" }, asha, iso(MON_1030, 1));
+    updateTask(db, CHAT, a.id, { status: "done" }, gaurav, iso(MON_1030, 1));
+    updateTask(db, CHAT, b.id, { note: "halfway" }, gaurav, iso(MON_1030, 1));
     await runTick(deps(db, tg), hoursAfter(MON_1030, 5));
     expect(tg.sent).toHaveLength(1);
     const r = db.prepare("SELECT status FROM checkin_rounds").get() as { status: string };
@@ -78,7 +78,7 @@ describe("scheduler tick", () => {
     // Wednesday's digest names the silence.
     const digest = tg.to(CHAT).at(-1)!.html;
     expect(digest).toContain("Waiting on");
-    expect(digest).toContain("Asha K");
+    expect(digest).toContain("Gaurav Verma");
   });
 
   it("falls back to the group when the person blocked the bot, and forgets the DM", async () => {
@@ -88,7 +88,7 @@ describe("scheduler tick", () => {
     await runTick(deps(db, tg), MON_1030);
     expect(tg.to(CHAT)).toHaveLength(1);
     expect(tg.to(CHAT)[0]!.html).toContain("tg://user?id=2");
-    const m = db.prepare("SELECT dm_chat_id FROM members WHERE user_id = ?").get(ASHA) as { dm_chat_id: number | null };
+    const m = db.prepare("SELECT dm_chat_id FROM members WHERE user_id = ?").get(GAURAV) as { dm_chat_id: number | null };
     expect(m.dm_chat_id).toBeNull();
   });
 
@@ -109,7 +109,7 @@ describe("scheduler tick", () => {
 describe("daily digest", () => {
   it("posts exactly once per day, even across repeated ticks (restart-safe)", async () => {
     const db = setup();
-    createTask(db, { chatId: CHAT, title: "Login page", assigneeId: ASHA }, lead, iso(MON_1030, -1));
+    createTask(db, { chatId: CHAT, title: "Login page", assigneeId: GAURAV }, lead, iso(MON_1030, -1));
     const tg = new FakeTelegram();
     for (let i = 0; i < 3; i++) await runTick(deps(db, tg), hoursAfter(MON_1030, i * 0.2));
     expect(tg.to(CHAT).filter((m) => m.html.includes("Status"))).toHaveLength(1);
@@ -138,9 +138,9 @@ describe("daily digest", () => {
   it("renders done/overdue/blocked/in-progress and pending owners, escaping HTML", () => {
     const db = setup();
     const p = getProject(db, CHAT)!;
-    const d = createTask(db, { chatId: CHAT, title: "Ship <beta>", assigneeId: ASHA }, lead, iso(MON_1030, -20));
-    updateTask(db, CHAT, d.id, { status: "done" }, asha, iso(MON_1030, -2));
-    createTask(db, { chatId: CHAT, title: "Late one", assigneeId: ASHA, dueAt: iso(MON_1030, -3) }, lead, iso(MON_1030, -20));
+    const d = createTask(db, { chatId: CHAT, title: "Ship <beta>", assigneeId: GAURAV }, lead, iso(MON_1030, -20));
+    updateTask(db, CHAT, d.id, { status: "done" }, gaurav, iso(MON_1030, -2));
+    createTask(db, { chatId: CHAT, title: "Late one", assigneeId: GAURAV, dueAt: iso(MON_1030, -3) }, lead, iso(MON_1030, -20));
     const b = createTask(db, { chatId: CHAT, title: "Payments", assigneeId: RAVI }, lead, iso(MON_1030, -20));
     updateTask(db, CHAT, b.id, { status: "blocked", blockedReason: "API keys" }, lead, iso(MON_1030, -2));
     createTask(db, { chatId: CHAT, title: "Design", assigneeUsername: "meera", status: "in_progress" }, lead, iso(MON_1030, -2));

@@ -5,7 +5,7 @@ import { ensureProject, linkDm, setLead, upsertMember } from "../src/projects.js
 export const TZ = "Asia/Kolkata";
 export const CHAT = -1001;
 export const LEAD = 1;
-export const ASHA = 2;
+export const GAURAV = 2;
 export const RAVI = 3;
 
 /** Monday 14 Dec 2026, 10:30 IST. */
@@ -19,19 +19,19 @@ export function iso(base: Date, h = 0): string {
 }
 
 export const lead: Actor = { userId: LEAD, isLead: true };
-export const asha: Actor = { userId: ASHA, isLead: false };
+export const gaurav: Actor = { userId: GAURAV, isLead: false };
 export const ravi: Actor = { userId: RAVI, isLead: false };
 
-/** A project with a lead, Asha (DM linked) and Ravi (not linked). Members last seen 2 days ago. */
+/** A project with a lead, Gaurav (DM linked) and Ravi (not linked). Members last seen 2 days ago. */
 export function setup(): Db {
   const db = openDb(":memory:");
   const longAgo = iso(MON_1030, -48);
   ensureProject(db, CHAT, "Demo", TZ, longAgo);
   setLead(db, CHAT, LEAD);
   upsertMember(db, CHAT, { id: LEAD, first_name: "Lena", username: "lena" }, longAgo);
-  upsertMember(db, CHAT, { id: ASHA, first_name: "Asha", last_name: "K", username: "asha" }, longAgo);
+  upsertMember(db, CHAT, { id: GAURAV, first_name: "Gaurav", last_name: "Verma", username: "gaurav" }, longAgo);
   upsertMember(db, CHAT, { id: RAVI, first_name: "Ravi" }, longAgo);
-  linkDm(db, CHAT, ASHA, 5002);
+  linkDm(db, CHAT, GAURAV, 5002);
   return db;
 }
 
@@ -58,7 +58,7 @@ export function task(overrides: Partial<Task> = {}): Task {
     chat_id: CHAT,
     title: "Some task",
     description: null,
-    assignee_id: ASHA,
+    assignee_id: GAURAV,
     assignee_username: null,
     status: "in_progress",
     priority: "normal",
@@ -76,9 +76,9 @@ export function task(overrides: Partial<Task> = {}): Task {
 export function member(overrides: Partial<Member> = {}): Member {
   return {
     chat_id: CHAT,
-    user_id: ASHA,
-    username: "asha",
-    display_name: "Asha K",
+    user_id: GAURAV,
+    username: "gaurav",
+    display_name: "Gaurav Verma",
     dm_chat_id: 5002,
     last_seen_at: iso(MON_1030, -48),
     ...overrides,

@@ -1,6 +1,6 @@
 // Try the agent without Telegram, against a throwaway in-memory project.
 // Developer tool for checking prompt/tool behaviour against the real Claude API.
-//   npm run agent:try -- "Asha will build the login page by Friday, high priority"
+//   npm run agent:try -- "Gaurav will build the login page by Friday, high priority"
 //   npm run agent:try -- "login is done" "#1 is blocked on design"   (messages run in sequence)
 import { runAgent } from "../agent/agent.js";
 import { openDb } from "../db/db.js";
@@ -24,16 +24,16 @@ const CHAT = -1;
 const t = new Date().toISOString();
 ensureProject(db, CHAT, "Playground", process.env.DEFAULT_TIMEZONE ?? "Asia/Kolkata", t);
 upsertMember(db, CHAT, { id: 1, first_name: "Lena", username: "lena" }, t);
-upsertMember(db, CHAT, { id: 2, first_name: "Asha", last_name: "Kumar", username: "asha" }, t);
+upsertMember(db, CHAT, { id: 2, first_name: "Gaurav", last_name: "Verma", username: "gaurav" }, t);
 upsertMember(db, CHAT, { id: 3, first_name: "Ravi" }, t);
 setLead(db, CHAT, 1);
 linkDm(db, CHAT, 2, 2);
 
-// Speaker: Lena (lead) unless the message starts with "asha:" or "ravi:".
+// Speaker: Lena (lead) unless the message starts with "gaurav:" or "ravi:".
 let msgId = 1;
 for (const raw of messages) {
-  const m = /^(lena|asha|ravi):\s*(.*)$/i.exec(raw);
-  const speakerId = m ? { lena: 1, asha: 2, ravi: 3 }[m[1]!.toLowerCase() as "lena" | "asha" | "ravi"] : 1;
+  const m = /^(lena|gaurav|ravi):\s*(.*)$/i.exec(raw);
+  const speakerId = m ? { lena: 1, gaurav: 2, ravi: 3 }[m[1]!.toLowerCase() as "lena" | "gaurav" | "ravi"] : 1;
   const text = m ? m[2]! : raw;
   const project = getProject(db, CHAT)!;
   const speaker = getMember(db, CHAT, speakerId)!;

@@ -83,7 +83,7 @@ export function welcomeMessage(botUsername: string, chatId: number): string {
   return [
     "Hi! I'm the project manager for this group. Here's how I work:",
     "",
-    `• <b>Tell me about work in plain language.</b> Mention me or reply to me, e.g. “@${esc(botUsername)} Asha will ship the login page by Friday, high priority”.`,
+    `• <b>Tell me about work in plain language.</b> Mention me or reply to me, e.g. “@${esc(botUsername)} Gaurav will ship the login page by Friday, high priority”.`,
     "• <b>I check in privately</b> with whoever owns a task when it goes quiet, is due soon or is overdue. One short message, never more than twice a day, never at night or on weekends.",
     "• <b>I post a short status here every working morning</b>, and anyone can ask with /status.",
     "",
