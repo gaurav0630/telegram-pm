@@ -9,11 +9,11 @@ Telegram is the only interface. There's an operator-only `npm run inspect` for d
 Requirements: Node.js 22.13+ (uses the built-in `node:sqlite`; no database server).
 
 1. Create a bot with [@BotFather](https://t.me/BotFather) and copy the token. Then `/setprivacy` → your bot → **Disable**, so the bot can notice "#12 done" in the group without being mentioned.
-2. `cp .env.example .env` and set `TELEGRAM_BOT_TOKEN`. For Claude: `ant auth login` or set `ANTHROPIC_API_KEY`. Optionally put your own Telegram user id in `ADMIN_USER_IDS` to enable the demo time-travel commands.
+2. `cp .env.example .env` and set `TELEGRAM_BOT_TOKEN`. For the AI model, either Claude (`ant auth login` or set `ANTHROPIC_API_KEY`) or Grok (set `LLM_PROVIDER=grok` and `XAI_API_KEY` from console.x.ai; `GROK_MODEL` picks the model). Without a working key, everything except understanding free text still works: commands, undo, check-ins, escalation and the status post. Optionally put your own Telegram user id in `ADMIN_USER_IDS` to enable the demo time-travel commands.
 3. Run it:
    ```bash
    npm install
-   npm run llm:ping   # checks Claude credentials
+   npm run llm:ping   # checks the AI model credentials (Claude or Grok)
    npm run dev        # bot (long polling) + scheduler
    ```
 4. Add the bot to a group. It becomes the office: it posts a welcome, and whoever added it becomes the **lead**. Each member taps the link in the welcome and presses Start, so the bot can DM them. Telegram doesn't let bots message people first.
@@ -44,7 +44,7 @@ The bot never pings at night (20:00–09:00) or on weekends, so run the demo on 
 - Task lifecycle through natural language: create, assign (by name, @username or "me"), set and change deadlines ("Friday", "tomorrow EOD"), priority, progress notes, block with a reason, close, cancel. Commands do the same without the LLM: `/new /done /block /tasks /mine /status /undo /lead /help`.
 - Proactive check-ins: a tested policy decides when, who and through which channel, followed by an escalation ladder (DM → DM nudge → group mention → reported in the status post → stop).
 - Daily status post: done since last time, overdue, blocked, in progress, to do, who we're waiting on, who hasn't linked DMs. It's idempotent across restarts.
-- Recovery: `undo` (works even when the LLM is down), an append-only event log with before/after values, permission rules for closing other people's tasks, a proof request before closing high-priority work, and a fallback to commands when Claude is unreachable.
+- Recovery: `undo` (works even when the LLM is down), an append-only event log with before/after values, permission rules for closing other people's tasks, a proof request before closing high-priority work, and a fallback to commands when the AI model is unreachable.
 - Robustness: duplicate-update protection, Telegram 429 retries (`@grammyjs/auto-retry`), 403 handling (user blocked the bot → forget the DM and use the group), group→supergroup id migration, a shiftable app clock for demos and tests.
 
 **Stubbed or left out on purpose**
@@ -52,6 +52,7 @@ The bot never pings at night (20:00–09:00) or on weekends, so run the demo on 
 - Weekly summary, recurring tasks, subtasks, dependencies, story points, sprints: not built. A small team's PM needs "who's doing what by when", not a tracker clone.
 - Edited and deleted messages are ignored; voice notes and images are not understood.
 - A person in several groups who DMs the bot is routed to the project where an answer is pending, otherwise their most recently active one. There's no explicit "which project?" picker.
+- The AI model is pluggable: Claude (default) or Grok through xAI's OpenAI-compatible API (`src/agent/grok.ts`), same prompt and tools. The Claude path has had the most prompt tuning.
 - The live demo deployment and the video walkthrough are not part of this repo.
 
 ## Design note
@@ -80,7 +81,7 @@ The bot never pings at night (20:00–09:00) or on weekends, so run the demo on 
 | TypeScript, grammY, long polling | Fast to build, good types, no public URL needed | One process; webhooks would scale better |
 | SQLite (`node:sqlite`), DB-driven scheduler tick | Zero ops, transactional, restart-safe: state is in rows, not timers | Single writer; Postgres for multi-instance |
 | Manual tool loop on the Messages API (no agent framework) | ~100 readable lines, full control, state stays in our DB | We own retries and limits (6 steps per message) |
-| Claude Opus 5.5 at `effort: low`, server-side refusal fallback | Strong reading of messy chat; low effort keeps replies at a few seconds | Pricier per call than a small model; calls are rare by design |
+| Claude Opus 5.5 at `effort: low`, server-side refusal fallback; Grok as a switchable alternative | Strong reading of messy chat; low effort keeps replies at a few seconds; the provider is an env variable, not a rewrite | Pricier per call than a small model; calls are rare by design. Two providers means two wire formats to keep in sync |
 | Stateless agent per message | Simple and robust; no hidden conversation state to corrupt | Long multi-turn negotiations rely on the 15-line chat window |
 | Templates for proactive messages | Predictable, short, cheap, testable | Less varied wording |
 | At-most-once update handling (`processed_updates`) | A redelivered update never double-applies a change | A crash mid-handler drops that one message; the user can resend |
@@ -97,8 +98,7 @@ The bot never pings at night (20:00–09:00) or on weekends, so run the demo on 
 
 ## How I used AI tools
 
-<!-- Author: edit this section so it describes your own process accurately. -->
-Built with Claude Code (Claude Opus 5.5). The product rules came first: when to ask, who, how often, the escalation ladder, the permission and proof rules. Those, the data model and the module boundaries were written down in `PLAN.md` before any feature code. Claude Code then implemented the modules and wrote tests derived from those rules, including edge cases like DST, quiet hours that wrap midnight, group→supergroup migration and the 403 fallback. The runtime agent itself also uses Claude, through the Anthropic API.
+I started with my own vision for the product: what the bot should do, who it should ask, and how it should avoid being annoying. I asked Claude to turn that into a detailed plan (`PLAN.md`), then reviewed it and changed it until it matched my vision. Once I was happy with the plan, I used Claude Code to build it, write the tests and debug it. Inside the bot, the AI model reads chat messages. It's built for Claude and can also run on Grok.
 
 ## Project layout
 
@@ -109,7 +109,7 @@ src/
   domain.ts             row types
   projects.ts           projects and members, name/@username matching
   tasks/repo.ts         task mutations + event log, permissions, undo
-  agent/                Claude: prompt + context (agent.ts), tools (tools.ts)
+  agent/                prompt + context (agent.ts), tools (tools.ts), Claude client (llm.ts), Grok client (grok.ts)
   scheduler/            policy.ts (pure rules), checkins.ts, digest.ts, scheduler.ts (tick)
   telegram/             bot.ts (routing, commands), messenger.ts (outbound)
   messages.ts           everything the bot says on its own
