@@ -43,5 +43,5 @@ process.once("SIGTERM", () => void shutdown("SIGTERM"));
 
 await bot.start({
   allowed_updates: ["message", "my_chat_member"],
-  onStart: (me) => log.info("bot started", { username: me.username, model: config.ANTHROPIC_MODEL }),
+  onStart: (me) => log.info("bot started", { username: me.username, provider: process.env.LLM_PROVIDER === "grok" ? "grok" : "claude", model: process.env.LLM_PROVIDER === "grok" ? (process.env.GROK_MODEL ?? "grok-4") : config.ANTHROPIC_MODEL }),
 });

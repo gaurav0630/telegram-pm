@@ -13,7 +13,11 @@ import { listMembers, memberLabel } from "../projects.js";
 import { openRoundFor } from "../scheduler/checkins.js";
 import { listTasks } from "../tasks/repo.js";
 import { formatLocal, localDateKey } from "../time.js";
+import { runGrokLoop } from "./grok.js";
 import { anthropic, MODEL, textOf } from "./llm.js";
+
+/** "claude" (default) or "grok" (xAI, OpenAI-compatible API). Read per call, after .env is loaded. */
+export const llmProvider = (): "claude" | "grok" => (process.env.LLM_PROVIDER === "grok" ? "grok" : "claude");
 import { describeTask, executeTool, TOOLS, type ToolContext } from "./tools.js";
 
 const MAX_STEPS = 6;
@@ -122,12 +126,10 @@ export async function runAgent(input: AgentInput): Promise<AgentResult> {
     nowIso: input.now.toISOString(),
     source: input.source,
   };
-  const messages: Anthropic.Beta.BetaMessageParam[] = [
-    {
-      role: "user",
-      content: `<context>\n${buildContext(input)}\n</context>\n\n<message from="${memberLabel(input.speaker)}">\n${input.text}\n</message>`,
-    },
-  ];
+  const userContent = `<context>\n${buildContext(input)}\n</context>\n\n<message from="${memberLabel(input.speaker)}">\n${input.text}\n</message>`;
+  if (llmProvider() === "grok") return runGrokLoop(SYSTEM_PROMPT, userContent, toolCtx, MAX_STEPS);
+
+  const messages: Anthropic.Beta.BetaMessageParam[] = [{ role: "user", content: userContent }];
 
   let mutated = false;
   let toolCalls = 0;
